@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Маленький квест 💗</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg1:#fff3f7;
+    --bg2:#f7efff;
+    --card:rgba(255,255,255,.86);
+    --text:#332a32;
+    --muted:#796c77;
+    --accent:#e86f9f;
+    --accent2:#9d75d8;
+    --good:#5aa878;
+    --bad:#d96868;
+  }
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family: Inter, ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(circle at 15% 15%, #ffe0ec 0 8%, transparent 25%),
+      radial-gradient(circle at 85% 80%, #e8dbff 0 10%, transparent 27%),
+      linear-gradient(145deg,var(--bg1),var(--bg2));
+    overflow-x:hidden;
+  }
+  .hearts{
+    position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0;
+  }
+  .heart{
+    position:absolute;
+    opacity:.12;
+    animation:float 8s linear infinite;
+    font-size:20px;
+  }
+  @keyframes float{
+    from{ transform:translateY(110vh) rotate(0deg); }
+    to{ transform:translateY(-20vh) rotate(360deg); }
+  }
+  main{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    position:relative;
+    z-index:1;
+  }
+  .card{
+    width:min(100%, 520px);
+    background:var(--card);
+    backdrop-filter:blur(16px);
+    border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 18px 60px rgba(93,58,90,.14);
+    border-radius:28px;
+    padding:26px 22px;
+    text-align:center;
+  }
+  .tiny{
+    color:var(--muted);
+    font-size:13px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    font-weight:700;
+  }
+  h1,h2{ margin:10px 0 12px; line-height:1.08; }
+  h1{ font-size:clamp(30px,8vw,48px); }
+  h2{ font-size:clamp(26px,7vw,36px); }
+  p{ color:var(--muted); line-height:1.55; font-size:16px; }
+  .emoji{ font-size:58px; margin:4px 0 8px; }
+  button{
+    width:100%;
+    border:0;
+    border-radius:18px;
+    padding:15px 18px;
+    margin-top:12px;
+    font:inherit;
+    font-weight:800;
+    font-size:16px;
+    cursor:pointer;
+    color:white;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 10px 24px rgba(190,95,151,.25);
+    transition:.18s transform,.18s opacity;
+  }
+  button:active{ transform:scale(.98); }
+  .answer{
+    background:white;
+    color:var(--text);
+    border:1px solid #eee3eb;
+    box-shadow:none;
+    text-align:left;
+  }
+  .answer:hover{ border-color:#dfafd0; }
+  .answer.correct{
+    background:#edf9f1;
+    border-color:#aad9ba;
+  }
+  .answer.wrong{
+    background:#fff0f0;
+    border-color:#e5a2a2;
+  }
+  .progress{
+    height:8px;
+    background:#eee5ed;
+    border-radius:999px;
+    overflow:hidden;
+    margin:4px 0 18px;
+  }
+  .progress > div{
+    height:100%;
+    width:0;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:.35s width;
+  }
+  .screen{ display:none; animation:fade .35s ease; }
+  .screen.active{ display:block; }
+  @keyframes fade{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:none}
+  }
+  .note{
+    background:#fff;
+    border:1px dashed #dbb6cf;
+    border-radius:18px;
+    padding:14px;
+    margin:14px 0;
+    color:#705366;
+  }
+  .code{
+    font-size:58px;
+    letter-spacing:.15em;
+    font-weight:900;
+    margin:14px 0 4px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sparkle{
+    font-size:24px;
+    letter-spacing:8px;
+    margin:8px 0 14px;
+  }
+  .small{ font-size:13px; }
+</style>
+</head>
+<body>
+<div class="hearts" id="hearts"></div>
+
+<main>
+  <section class="card">
+
+    <div class="screen active" id="start">
+      <div class="emoji">💌</div>
+      <div class="tiny">для одного очень важного человека</div>
+      <h1>У тебя маленький квест</h1>
+      <p>
+        Я мог просто отдать тебе подарок.<br>
+        Но это было бы слишком просто :)
+      </p>
+      <div class="note">
+        Здесь будет несколько вопросов. Ошибиться не страшно — главное дойти до конца.
+      </div>
+      <button onclick="startQuiz()">Начать 💗</button>
+    </div>
+
+    <div class="screen" id="quiz">
+      <div class="tiny" id="counter">вопрос 1</div>
+      <div class="progress"><div id="bar"></div></div>
+      <h2 id="question">Вопрос</h2>
+      <p id="hint"></p>
+      <div id="answers"></div>
+      <p class="small" id="feedback"></p>
+    </div>
+
+    <div class="screen" id="almost">
+      <div class="emoji">✨</div>
+      <div class="tiny">почти всё</div>
+      <h2>Ты дошла до конца</h2>
+      <p>
+        Но у этого квеста есть ещё одна часть.<br>
+        И она уже не в телефоне.
+      </p>
+      <div class="note">
+        Нажми кнопку ниже и запомни то, что увидишь.
+      </div>
+      <button onclick="showFinal()">Получить секретный код</button>
+    </div>
+
+    <div class="screen" id="final">
+      <div class="sparkle">✨ 💗 ✨</div>
+      <div class="tiny">секретный код</div>
+      <div class="code">314</div>
+      <h2>Назови этот код Егору</h2>
+      <p>
+        Просто скажи ему:<br>
+        <b>«314»</b><br><br>
+        Ничего не объясняй. Он поймёт :)
+      </p>
+      <div class="note">
+        P.S. Если ты думаешь, что это конец — возможно, ты слишком рано расслабилась.
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+const questions = [
+  {
+    q: "Что для меня важнее всего в наших прогулках?",
+    hint: "Подсказка: точно не место.",
+    answers: [
+      "Чтобы было дорого и красиво",
+      "Чтобы мы были вместе",
+      "Чтобы обязательно был план",
+      "Чтобы сделать много фото"
+    ],
+    correct: 1
+  },
+  {
+    q: "Что лучше всего описывает нас?",
+    hint: "Тут правильный ответ подозрительно очевидный.",
+    answers: [
+      "Два абсолютно серьёзных человека",
+      "Мы никогда не творим фигню",
+      "Милота вперемешку с идиотизмом",
+      "Деловые партнёры"
+    ],
+    correct: 2
+  },
+  {
+    q: "Если я сделал для тебя целый квест, то почему?",
+    hint: "Последний вопрос 💗",
+    answers: [
+      "Мне было нечего делать",
+      "Потому что ты для меня особенная",
+      "Это школьное задание",
+      "Я проиграл спор"
+    ],
+    correct: 1
+  }
+];
+
+let current = 0;
+let locked = false;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function startQuiz(){
+  current = 0;
+  show("quiz");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  locked = false;
+  const item = questions[current];
+  document.getElementById("counter").textContent = `вопрос ${current+1} из ${questions.length}`;
+  document.getElementById("bar").style.width = `${(current/questions.length)*100}%`;
+  document.getElementById("question").textContent = item.q;
+  document.getElementById("hint").textContent = item.hint || "";
+  document.getElementById("feedback").textContent = "";
+  const box = document.getElementById("answers");
+  box.innerHTML = "";
+
+  item.answers.forEach((text, i) => {
+    const btn = document.createElement("button");
+    btn.className = "answer";
+    btn.textContent = text;
+    btn.onclick = () => choose(i, btn);
+    box.appendChild(btn);
+  });
+}
+
+function choose(index, btn){
+  if(locked) return;
+  locked = true;
+  const item = questions[current];
+  const buttons = [...document.querySelectorAll(".answer")];
+
+  if(index === item.correct){
+    btn.classList.add("correct");
+    document.getElementById("feedback").textContent = "Правильно 💗";
+  }else{
+    btn.classList.add("wrong");
+    buttons[item.correct].classList.add("correct");
+    document.getElementById("feedback").textContent = "Хмм… я всё равно засчитаю 😌";
+  }
+
+  setTimeout(() => {
+    current++;
+    if(current < questions.length){
+      renderQuestion();
+    }else{
+      document.getElementById("bar").style.width = "100%";
+      show("almost");
+    }
+  }, 900);
+}
+
+function showFinal(){
+  show("final");
+  confettiHearts();
+}
+
+function confettiHearts(){
+  for(let i=0;i<28;i++){
+    setTimeout(() => {
+      const h = document.createElement("div");
+      h.textContent = Math.random() > .5 ? "💗" : "✨";
+      h.style.position = "fixed";
+      h.style.left = Math.random()*100 + "vw";
+      h.style.top = "-30px";
+      h.style.zIndex = "10";
+      h.style.fontSize = (18 + Math.random()*18) + "px";
+      h.style.transition = "transform 2.3s linear, opacity 2.3s";
+      document.body.appendChild(h);
+      requestAnimationFrame(() => {
+        h.style.transform = `translateY(110vh) rotate(${Math.random()*540}deg)`;
+        h.style.opacity = "0";
+      });
+      setTimeout(()=>h.remove(),2400);
+    }, i*70);
+  }
+}
+
+const hearts = document.getElementById("hearts");
+for(let i=0;i<14;i++){
+  const h=document.createElement("div");
+  h.className="heart";
+  h.textContent="♥";
+  h.style.left=Math.random()*100+"%";
+  h.style.animationDelay=(-Math.random()*8)+"s";
+  h.style.animationDuration=(7+Math.random()*6)+"s";
+  h.style.fontSize=(14+Math.random()*25)+"px";
+  hearts.appendChild(h);
+}
+</script>
+</body>
+</html>
